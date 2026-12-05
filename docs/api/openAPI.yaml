@@ -35,6 +35,9 @@ paths:
 
   /gc/{groupchat_id}/message:
     $ref: './paths/general.yaml#/paths/~1gc~1{groupchat_id}~1message'
+    
+  /msg/send/{groupchat_id}:
+    $ref: 'paths/msg.yaml#/paths/~1msg~1send~1{groupchat_id}'
 
 components:
   securitySchemes:

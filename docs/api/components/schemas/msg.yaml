@@ -1,0 +1,21 @@
+schemas:
+  server_message:
+    type: object
+
+    properties:
+      groupchat_id:
+        $ref: "./core.yaml#/schemas/groupchat_id"
+      encrypted_message:
+        description: >
+          zaszyfrowany algorytmem szyfrowania typu AEAD obiekt message
+          do zaimplementowania:
+            - wchodzi obiekt message
+            - obiekt message jest szyfrowany używając AEAD
+            - cały szyfrogram jest konwertowany na base64
+          w taki sposób uzyskane base64 jest uznawane za encrypted_message
+        #` ref do obiektu message
+        anyOf:
+          $ref: "./core.yaml#/schemas/aes_cipher_text"
+    
+    required:
+      - encrypted_message
