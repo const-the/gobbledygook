@@ -1,5 +1,5 @@
 paths:
-  /msg/send:
+  /msg/send/{groupchat_id}:
     post:
       operationId: send_message
 
@@ -16,11 +16,11 @@ paths:
         content:
           application/json:
             schema: # message
-              #$ref: '../components/schemas/auth.yaml#/schemas/challenge_request'
+              $ref: '../components/schemas/msg.yaml#/schemas/server_message'
       
       responses: # pomyśl jeszcze jakie inne mogą nastąpić sytuacje i uzupełnij
         '200': 
-          $ref: "../components/responses.yaml#/responses/generic_OK_200"
+          $ref: "../components/responses.yaml#/responses/OK_200"
         '400':
           $ref: "../components/responses.yaml#/responses/bad_request_400"
         '408':
