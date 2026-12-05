@@ -42,4 +42,4 @@ paths:
 components:
   securitySchemes:
     bearer_http_authentication:
-      $ref: './components/security.yaml#/securitySchemes'
+      $ref: './components/security.yaml#/securitySchemes/bearer_http_authentication'
