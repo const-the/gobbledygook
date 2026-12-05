@@ -3,6 +3,13 @@ paths:
     post:
       operationId: send_message
 
+      parameters:
+      - name: groupchat_id
+        in: path
+        required: true
+        schema:
+          $ref: '../components/schemas/core.yaml#/schemas/groupchat_id'
+
       tags: 
         - msg
       summary: wysyła serwerowi obiekt wiadomości

@@ -52,25 +52,27 @@ schemas:
     format: byte
     description: klucz publiczny użytkownika
 
-  assymetric_cypher_text:
+  assymetric_cipher_text:
     type: string
     format: byte
     description: dane zaszyfrowane asymetrycznie do odszyfrowania kluczem prywatnym użytkownika
 
-  aes_cypher_text:
+  aes_cipher_text:
     type: string
     format: byte
     description: dane zaszyfrowane symetrycznie do odszyfrowania kluczem groupchatu
 
-  message_type:
-    type: string
-    format: enum
-    enum:
-      # można pododawać tutaj inne rzeczy ale na razie tylko text używamy
-      - text
-      - image
-      - group_change
-    description: typ przesyłanej wiadomości
+  # to nie ma być widoczne dla serwera
+#  message_type:
+#
+#    type: string
+#    format: enum
+#    enum:
+#      # można pododawać tutaj inne rzeczy ale na razie tylko text używamy
+#      - text
+#      - image
+#      - group_change
+#    description: typ przesyłanej wiadomości
 
   binary_data:
     type: string

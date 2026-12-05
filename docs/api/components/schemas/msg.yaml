@@ -3,6 +3,8 @@ schemas:
     type: object
 
     properties:
+      message_id:
+        $ref: "./core.yaml#/schemas/message_id"
       groupchat_id:
         $ref: "./core.yaml#/schemas/groupchat_id"
       encrypted_message:
@@ -14,8 +16,8 @@ schemas:
             - cały szyfrogram jest konwertowany na base64
           w taki sposób uzyskane base64 jest uznawane za encrypted_message
         #` ref do obiektu message
-        anyOf:
-          $ref: "./core.yaml#/schemas/aes_cipher_text"
+        allOf:
+          - $ref: "./core.yaml#/schemas/aes_cipher_text"
     
     required:
       - encrypted_message

@@ -33,49 +33,49 @@ schemas:
           $ref: './core.yaml#/schemas/user_id'
 
       key:
-        $ref: './core.yaml#/schemas/assymetric_cypher_text'
+        $ref: './core.yaml#/schemas/assymetric_cipher_text'
 
     required:
       - id
       - users
       - key
 
-  message:
-    type: object
-
-    properties:
-      type:
-        $ref: './core.yaml#/schemas/message_type'
-
-      content:
-        $ref: './core.yaml#/schemas/binary_data'
-
-    required:
-      - type
-      - content
-
-  encrypted_message:
-    type: object
-
-    properties:
-      id:
-        $ref: './core.yaml#/schemas/message_id'
-
-      message:
-        $ref: './core.yaml#/schemas/aes_cypher_text'
-
-      server_metadata:
-        # nie wiem czy to w końcu trzeba?
-        $ref: './core.yaml#/schemas/assymetric_cypher_text'
-
-      key_used:
-        $ref: './core.yaml#/schemas/message_key_id'
-
-    required:
-      - id
-      - message
-      - server_metadata
-      - key_used
+#   message:
+#     type: object
+# 
+#     properties:
+#       type:
+#         $ref: './core.yaml#/schemas/message_type'
+# 
+#       content:
+#         $ref: './core.yaml#/schemas/binary_data'
+# 
+#     required:
+#       - type
+#       - content
+# 
+#   encrypted_message:
+#     type: object
+# 
+#     properties:
+#       id:
+#         $ref: './core.yaml#/schemas/message_id'
+# 
+#       message:
+#         $ref: './core.yaml#/schemas/aes_cipher_text'
+# 
+#       server_metadata:
+#         # nie wiem czy to w końcu trzeba?
+#         $ref: './core.yaml#/schemas/assymetric_cipher_text'
+# 
+#       key_used:
+#         $ref: './core.yaml#/schemas/message_key_id'
+# 
+#     required:
+#       - id
+#       - message
+#       - server_metadata
+#       - key_used
 
   # requesty
   make_groupchat_request:
@@ -98,7 +98,7 @@ schemas:
 
     properties:
       message:
-        $ref: '#/schemas/message'
+        $ref: './msg.yaml#/schemas/server_message'
 
       key:
         $ref: './core.yaml#/schemas/message_key_id'
@@ -153,7 +153,7 @@ schemas:
       messages:
         type: array
         items:
-          $ref: '#/schemas/encrypted_message'
+          $ref: './msg.yaml#/schemas/server_message'
 
     required:
       - messages
