@@ -1,6 +1,26 @@
 schemas:
   # ========= ważne obiekty =========
 
+  register_request:
+    type: object
+    
+    properties:
+      uid:
+        $ref: './core.yaml#/schemas/user_id'
+
+      public_key:
+        $ref: './core.yaml#/schemas/public_key'
+
+      client_challenge:
+        description: nonce wygenerowany przez klienta
+        allOf: 
+          - $ref: './core.yaml#/schemas/nonce'
+        
+      required:
+      - uid
+      - public_key
+      - client_challenge
+
   challenge_request:
     type: object
     
@@ -45,7 +65,7 @@ schemas:
         $ref: './core.yaml#/schemas/user_id'
       
       client_login:
-        description: podpisane prywatnym kluczem klienta wyzwa  nie wysłane przez serwer
+        description: podpisane prywatnym kluczem klienta wyzwanie wysłane przez serwer
         allOf:
           - $ref: './core.yaml#/schemas/signature'
     
@@ -62,6 +82,16 @@ schemas:
         
     required:
       - token
+
+  logout_request:
+    type: object
+    
+    properties:
+      uid:
+        $ref: './core.yaml#/schemas/user_id'
+    
+    required:
+      - uid
 
   # ^^^ logowanie ^^^
 

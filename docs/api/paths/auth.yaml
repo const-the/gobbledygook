@@ -1,4 +1,73 @@
 paths:
+  /auth/register/begin:
+    post:
+      security: []
+
+      operationID: register_account
+
+      tags:
+      - auth
+      - register
+
+      summary: rejestrujemy nowego urzytkownika
+      description: wysyłmy serwerowi informacje o tym jaki uid oraz klucz publiczny ma nowy użytkownik a serwer przed dodaniem testuję czy faktycznie posiadamy taki klucz publiczny
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas/auth.yaml#/schemas/register_request'
+
+      responses:
+        '200':
+          $ref: "../components/responses.yaml#/responses/send_challange_200"
+        '400':
+          $ref: "../components/responses.yaml#/responses/bad_request_400"
+        '408':
+          $ref: "../components/responses.yaml#/responses/request_timeout_408"
+        '429':
+          $ref: "../components/responses.yaml#/responses/too_many_requests_429"
+        '500':
+          $ref: "../components/responses.yaml#/responses/internal_server_error_500"
+        default:
+          $ref: "../components/responses.yaml#/responses/generic_error"
+
+  /auth/register/confirm:
+    post:
+      security: []
+
+      operationID: confirm_registration
+
+      tags:
+      - auth
+      - register
+
+      summary: rejestrujemy nowego urzytkownika
+      description: serwer potwierdza klucz i loguje urzytkownika jednocześnie tworząc jego konto i zapisując je do bazy danych, jeśli minie za dużo czasu to odrzuca i nie zapisuje
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas/auth.yaml#/schemas/login_request'
+
+      responses:
+        '200':
+          $ref: "../components/responses.yaml#/responses/OK_200"
+        '400':
+          $ref: "../components/responses.yaml#/responses/bad_request_400"
+        '408':
+          $ref: "../components/responses.yaml#/responses/request_timeout_408"
+        '429':
+          $ref: "../components/responses.yaml#/responses/too_many_requests_429"
+        '500':
+          $ref: "../components/responses.yaml#/responses/internal_server_error_500"
+        default:
+          $ref: "../components/responses.yaml#/responses/generic_error"
+
+
   /auth/init:
     post:
       security: []
@@ -7,6 +76,7 @@ paths:
 
       tags: 
         - auth
+        - login
       summary: wysyła wyzwanie serwerowi i prośbe o challenge
       description: zaczyna challenge response handshake dając wyzwanie serwerowi, do klienta zwracana jest losowa wartość (serwer ją zapisuje aby ją później potwierdzić) oraz odpowiedź na jego wyzwanie podpisana kluczem prywatnym serwera
       
@@ -39,6 +109,7 @@ paths:
 
       tags: 
         - auth
+        - login
       summary: loguje sie używając odpowiedzi na wyzwanie
       description: klient wysyła do serwera podpisaną swoim prywatnym kluczem wartość którą dostał od serwera i dostaje spowrotem session token. Trzeba zaimplementować timeout
       
@@ -60,6 +131,39 @@ paths:
           $ref: "../components/responses.yaml#/responses/request_timeout_408"
         '418':
           $ref: "../components/responses.yaml#/responses/im_a_teapot_418"
+        '429':
+          $ref: "../components/responses.yaml#/responses/too_many_requests_429"
+        '500':
+          $ref: "../components/responses.yaml#/responses/internal_server_error_500"
+        default:
+          $ref: "../components/responses.yaml#/responses/generic_error"
+
+  /auth/logout:
+    post:
+
+      operationID: logout
+
+      tags:
+      - auth
+      - logout
+
+      summary: wylogowujemy się
+      description: wysyłmy serwerowi informacje o tym że chcemy się wylogować (narazie nie wiem jak zaimplementujemy)
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../components/schemas/auth.yaml#/schemas/logout_request'
+
+      responses:
+        '200':
+          $ref: "../components/responses.yaml#/responses/OK_200"
+        '400':
+          $ref: "../components/responses.yaml#/responses/bad_request_400"
+        '408':
+          $ref: "../components/responses.yaml#/responses/request_timeout_408"
         '429':
           $ref: "../components/responses.yaml#/responses/too_many_requests_429"
         '500':
