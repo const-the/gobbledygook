@@ -1,7 +1,6 @@
 paths:
   /user/{user_id}:
-    post:
-      security: []
+    get:
 
       operationId: get_user
 
@@ -34,8 +33,7 @@ paths:
           $ref: "../components/responses.yaml#/responses/generic_error"
 
   /user/{user_id}/gcs:
-    post:
-      security: []
+    get:
 
       tags:
         - user
@@ -70,7 +68,6 @@ paths:
 
   /gc/new:
     post:
-      security: []
 
       tags:
         - gc
@@ -102,8 +99,7 @@ paths:
           $ref: "../components/responses.yaml#/responses/generic_error"
 
   /gc/{groupchat_id}:
-    post:
-      security: []
+    get:
 
       tags:
         - gc
@@ -137,8 +133,7 @@ paths:
           $ref: "../components/responses.yaml#/responses/generic_error"
 
   /gc/{groupchat_id}/message:
-    post:
-      security: []
+    get:
 
       tags:
         - gc
@@ -176,44 +171,3 @@ paths:
           $ref: "../components/responses.yaml#/responses/internal_server_error_500"
         default:
           $ref: "../components/responses.yaml#/responses/generic_error"
-
-#     post:
-#       security: []
-# 
-#       tags:
-#         - gc
-#       operationId: send_groupchat_message
-#       summary: "wyślij wiadomość"
-#       description: "wyślij wiadomość do groupchatu"
-# 
-#       parameters:
-#         - name: groupchat_id
-#           in: path
-#           required: true
-#           schema:
-#             $ref: '../components/schemas/core.yaml#/schemas/groupchat_id'
-# 
-#       requestBody:
-#         required: true
-#         content:
-#           application/json:
-#             schema:
-#               $ref: '../components/schemas/general.yaml#/schemas/send_groupchat_message_request'
-# 
-#       responses:
-#         "200":
-#           $ref: "../components/responses.yaml#/responses/OK_200"
-#         '400':
-#           $ref: "../components/responses.yaml#/responses/bad_request_400"
-#         '403':
-#           $ref: "../components/responses.yaml#/responses/forbidden_403"
-#         '404':
-#           $ref: "../components/responses.yaml#/responses/not_found_404"
-#         '408':
-#           $ref: "../components/responses.yaml#/responses/request_timeout_408"
-#         '429':
-#           $ref: "../components/responses.yaml#/responses/too_many_requests_429"
-#         '500':
-#           $ref: "../components/responses.yaml#/responses/internal_server_error_500"
-#         default:
-#           $ref: "../components/responses.yaml#/responses/generic_error"
