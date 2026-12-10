@@ -1,0 +1,563 @@
+openapi: 3.1.0
+info:
+  title: Cyber-SECS API
+  version: '0.1'
+  description: jeden plik zawierający kombinacje wszystkich napisanych przez nas endpointów, odwołujący się przez $ref do ich implementacji
+  license:
+    name: GNU AGPLv3
+    url: https://www.gnu.org/licenses/agpl-3.0.en.html
+servers:
+  - url: http://127.0.0.1:2137
+security:
+  - bearer_http_authentication: []
+paths:
+  /auth/init:
+    post:
+      security: []
+      operationId: initiate_login
+      tags:
+        - auth
+        - login
+      summary: wysyła wyzwanie serwerowi i prośbe o challenge
+      description: zaczyna challenge response handshake dając wyzwanie serwerowi, do klienta zwracana jest losowa wartość (serwer ją zapisuje aby ją później potwierdzić) oraz odpowiedź na jego wyzwanie podpisana kluczem prywatnym serwera
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/challenge_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/send_challange_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /auth/login:
+    post:
+      security: []
+      operationId: login
+      tags:
+        - auth
+        - login
+      summary: loguje sie używając odpowiedzi na wyzwanie
+      description: klient wysyła do serwera podpisaną swoim prywatnym kluczem wartość którą dostał od serwera i dostaje spowrotem session token. Trzeba zaimplementować timeout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/login_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/send_session_token_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '403':
+          $ref: '#/components/responses/wrong_login_info_403'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '418':
+          $ref: '#/components/responses/im_a_teapot_418'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /user/{user_id}:
+    get:
+      operationId: get_user
+      tags:
+        - user
+      summary: pobierz informacje o użytkowniku
+      description: pobierz publicznie dostępne informacje o użytkowniku, którymi jest tylko klucz publiczny
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/user_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/get_user_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '404':
+          $ref: '#/components/responses/not_found_404'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /user/{user_id}/gcs:
+    get:
+      tags:
+        - user
+      operationId: get_user_groupchats
+      summary: pobierz listę groupchatów użytkownika
+      description: pobierz listę groupchatów użytkownika (to samo co w summary bo nie ma o czym się rozwodzić)
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/user_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/get_user_groupchats_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '403':
+          $ref: '#/components/responses/forbidden_403'
+        '404':
+          $ref: '#/components/responses/not_found_404'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /gc/new:
+    post:
+      tags:
+        - gc
+      operationId: make_groupchat
+      summary: stwórz nowy groupchat
+      description: stwórz nowy groupchat z określonymi użytkownikami
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/make_groupchat_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/get_user_groupchats_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '403':
+          $ref: '#/components/responses/forbidden_403'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /gc/{groupchat_id}:
+    get:
+      tags:
+        - gc
+      operationId: get_groupchat
+      summary: pobierz informacje o groupchacie
+      description: pobierz informacje o groupchacie (to samo co w summary bo nie ma o czym się rozwodzić)
+      parameters:
+        - name: groupchat_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/groupchat_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/get_groupchat_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '403':
+          $ref: '#/components/responses/forbidden_403'
+        '404':
+          $ref: '#/components/responses/not_found_404'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /gc/{groupchat_id}/message:
+    get:
+      tags:
+        - gc
+      operationId: get_groupchat_messages
+      summary: pobierz wiadomości
+      description: pobierz wiadomości z groupchatu od ostatnio widzianego id
+      parameters:
+        - name: groupchat_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/groupchat_id'
+        - name: last_seen_id
+          in: query
+          required: false
+          description: id ostatnio pobranej wiadomości
+          schema:
+            $ref: '#/components/schemas/message_id'
+      responses:
+        '200':
+          $ref: '#/components/responses/get_groupchat_messages_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '403':
+          $ref: '#/components/responses/forbidden_403'
+        '404':
+          $ref: '#/components/responses/not_found_404'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /msg/send/{groupchat_id}:
+    post:
+      operationId: send_message
+      parameters:
+        - name: groupchat_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/groupchat_id'
+      tags:
+        - msg
+      summary: wysyła serwerowi obiekt wiadomości
+      description: |
+        wysyła serwerowi zaszyfrowany używając szyfru AEAD obiekt message składający się z:
+          - wiadomości, która składa się z plaintextu i podpisu, w formacie base64
+          - timestampu, który składa się z TSA token podpisanego przez TSA authority, w formacie base64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/server_message'
+      responses:
+        '200':
+          $ref: '#/components/responses/OK_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+components:
+  securitySchemes:
+    bearer_http_authentication:
+      type: http
+      scheme: bearer
+  schemas:
+    user_id:
+      type: string
+      format: byte
+      description: hash username'a którego używa dany klient, przekształcony na base64. serwer nie zna nazwy użytkownika dla prywatności
+    nonce:
+      type: string
+      format: byte
+      minLength: 44
+      description: kompletnie losowo wygenerowany ciąg bitów przekształcony w format base64. BARDZO WAŻNE ABY BYŁ ON UNIKATOWY. Powinniśmy używać do jego generacji NIEDETERMINISTYCZNY algorytm
+    challenge_request:
+      type: object
+      properties:
+        uid:
+          $ref: '#/components/schemas/user_id'
+        client_challenge:
+          description: nonce wygenerowany przez klienta
+          allOf:
+            - $ref: '#/components/schemas/nonce'
+      required:
+        - uid
+        - client_challenge
+    html:
+      type: string
+      format: html
+      description: tekst html do wysłania jako odpowiedź na żądanie
+    reason:
+      type: string
+      format: reason_for_response
+      description: VERY VAGUE DESCRIPTION OF WHAT CAUSED THE ERROR CODE. DO NOT BE SPECIFIC!!!!!!!!!
+    html_response:
+      type: object
+      properties:
+        html:
+          $ref: '#/components/schemas/html'
+        response_reason:
+          $ref: '#/components/schemas/reason'
+      required:
+        - html
+    signature:
+      type: string
+      format: byte
+      description: podpisanty skrót wiadomości
+    challenge:
+      type: object
+      properties:
+        server_challenge_response:
+          description: podpisany przez serwer nonce który dostał od klienta
+          allOf:
+            - $ref: '#/components/schemas/signature'
+        server_challenge:
+          description: nonce wygenerowany jako wyzwanie do klienta
+          allOf:
+            - $ref: '#/components/schemas/nonce'
+      required:
+        - server_challenge_response
+        - server_challenge
+    login_request:
+      type: object
+      properties:
+        uid:
+          $ref: '#/components/schemas/user_id'
+        client_login:
+          description: podpisane prywatnym kluczem klienta wyzwanie wysłane przez serwer
+          allOf:
+            - $ref: '#/components/schemas/signature'
+      required:
+        - uid
+        - client_login
+    auth_token:
+      type: string
+      format: byte
+      description: authentication token used by the client
+    login:
+      type: object
+      properties:
+        token:
+          $ref: '#/components/schemas/auth_token'
+      required:
+        - token
+    public_key:
+      type: string
+      format: byte
+      description: klucz publiczny użytkownika
+    get_user_response:
+      type: object
+      properties:
+        public_key:
+          $ref: '#/components/schemas/public_key'
+      required:
+        - public_key
+    groupchat_id:
+      type: string
+      format: byte
+      description: w sumie to nie wiem jak to będzie wyglądać ale chyba jakieś losowy string?
+    groupchat:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/groupchat_id'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/user_id'
+        leader:
+          $ref: '#/components/schemas/user_id'
+      required:
+        - id
+        - users
+        - leader
+    get_user_groupchats_response:
+      type: object
+      properties:
+        group_chats:
+          type: array
+          items:
+            $ref: '#/components/schemas/groupchat'
+      required:
+        - group_chats
+    message_key_id:
+      type: string
+      format: byte
+      description: identyfikator klucza wiadomości
+    assymetric_cipher_text:
+      type: string
+      format: byte
+      description: dane zaszyfrowane asymetrycznie do odszyfrowania kluczem prywatnym użytkownika
+    message_key:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/message_key_id'
+        users:
+          type: array
+          items:
+            $ref: '#/components/schemas/user_id'
+        key:
+          $ref: '#/components/schemas/assymetric_cipher_text'
+      required:
+        - id
+        - users
+        - key
+    make_groupchat_request:
+      type: object
+      properties:
+        keys:
+          type: object
+          description: 'dict kluczy: user_id: message_key[]'
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/message_key'
+      required:
+        - keys
+    get_groupchat_response:
+      type: object
+      properties:
+        group_chat:
+          $ref: '#/components/schemas/groupchat'
+        message_keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/message_key'
+      required:
+        - group_chat
+        - message_keys
+    message_id:
+      type: string
+      format: byte
+      description: identyfikator wiadomości
+    aes_cipher_text:
+      type: string
+      format: byte
+      description: dane zaszyfrowane symetrycznie do odszyfrowania kluczem groupchatu
+    server_message:
+      type: object
+      properties:
+        message_id:
+          $ref: '#/components/schemas/message_id'
+        groupchat_id:
+          $ref: '#/components/schemas/groupchat_id'
+        encrypted_message:
+          description: |
+            zaszyfrowany algorytmem szyfrowania typu AEAD obiekt message do zaimplementowania:
+              - wchodzi obiekt message
+              - obiekt message jest szyfrowany używając AEAD
+              - cały szyfrogram jest konwertowany na base64
+            w taki sposób uzyskane base64 jest uznawane za encrypted_message
+          allOf:
+            - $ref: '#/components/schemas/aes_cipher_text'
+      required:
+        - encrypted_message
+    get_groupchat_messages_response:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/server_message'
+      required:
+        - messages
+  responses:
+    generic_error:
+      description: wystąpił jakiś błąd ale nie jest zbyt ważne żeby sprecyzować jaki albo nie jest to możliwe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    send_challange_200:
+      description: serwer wysyła odpowiedź na wyzwanie wraz ze swoim wyzwaniem
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/challenge'
+    bad_request_400:
+      description: klient wysłał źle sformatowane żądanie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    request_timeout_408:
+      description: serwer czekał za długo na wiadomość
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    too_many_requests_429:
+      description: wysłano za dużo zapytań, najlepiej ograniczyć dostęp do serwera przez klienta
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    internal_server_error_500:
+      description: serwer zachował się niespodziewanie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    send_session_token_200:
+      description: serwer wysyła klientowi session token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/login'
+    wrong_login_info_403:
+      description: klient podał albo zły nonce albo niepoprawny uid LUB klient nie wysłał odpowiedzi wystarczająco szybko
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    im_a_teapot_418:
+      description: serwer jest czajnikiem
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    get_user_200:
+      description: serwer odsyła klucz publiczny użytkownika
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/get_user_response'
+    not_found_404:
+      description: nie znaleziono szukanych danych
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    get_user_groupchats_200:
+      description: serwer odsyła groupchaty użytkownika
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/get_user_groupchats_response'
+    forbidden_403:
+      description: użytkownik nie jest autoryzowany do wykonania operacji
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
+    get_groupchat_200:
+      description: serwer odsyła informacje o groupchacie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/get_groupchat_response'
+    get_groupchat_messages_200:
+      description: serwer odsyła nowe wiadomości z groupchatu
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/get_groupchat_messages_response'
+    OK_200:
+      description: klient wysłał poprawne żądanie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
