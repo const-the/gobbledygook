@@ -2,7 +2,11 @@ import Logo from "../components/Logo"
 import { useAuth } from "../util/AuthContext";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import {AuthApi} from "../api-generated/apis/AuthApi"
+import { Configuration } from "../api-generated";
+import { asym_sign, asym_verify, generateKeypair, generateNonce, uid_hash } from "../libcrypto/crypto";
 export default function Register() {
+    const SERVER_PUBLIC_KEY="1234"
 
     const { saveLoginInfo } = useAuth();
     const [serverAddress, setServerAddress] = useState("");
@@ -11,22 +15,51 @@ export default function Register() {
     const [privateKey, setPrivateKey] = useState("");
     const navigate = useNavigate();
 
+
+    const conf = new Configuration({basePath: "localhost:2137"});
+    const auth_api = new AuthApi(conf);
+
     const {} = useAuth();
     function generateKeys(){
         // TODO tutaj ma się jakoś odbywać wezwanie do biblioteki generującej klucze 📚
-        setPrivateKey("4")
-        setPublicKey("fueiwchfueiwhcrfqueiwbdhfqueiwi")
+        const [priv, pub] = generateKeypair()
+        setPrivateKey(priv)
+        setPublicKey(pub)
 
     }
-    function registerUser(){
+    async function registerUser(){
         // TODO tutaj ma się odbywać faktyczna komunikacja z serwerem jakaś
         // powinna też być obsługa błędów i jakiś element UI do wyświetlania błędów⚠️
+        const uid = uid_hash(userName)
+
+        const challange = await auth_api.registerAccount({
+            registerRequest: {
+                uid: uid,
+                publicKey: "4",
+                clientChallenge: generateNonce(64)
+            }
+        }, {})
+        // nonce serwera podpisany przez użytkownika
+        if (!asym_verify(challange.serverChallengeResponse, SERVER_PUBLIC_KEY)){
+            // TODO: poprawna obsługa błędów
+            throw "serwer coś chyba oszukuje"
+        }
+        const clientLogin = asym_sign(challange.serverChallenge, privateKey)
+        await auth_api.confirmRegistration({
+            loginRequest: {
+                uid: uid,
+                clientLogin: clientLogin
+            }
+        }) // zwraca HTMLResponse???
+        // imo to powinno zwracać typ Login zawierający token
+
         saveLoginInfo({
             serverAddress: serverAddress,
-            userId: "1234", // TODO zrobić by to było równe hash(userName)🏷️
-            privateKey: "4",
-            authToken: "token"
+            userId: uid, // TODO zrobić by to było równe hash(userName)🏷️
+            privateKey: privateKey,
+            authToken: "token" // ??? z kąd ma być ten token
         })
+
         navigate("/chat");
     }
 
