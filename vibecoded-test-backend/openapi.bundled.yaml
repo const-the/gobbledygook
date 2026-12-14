@@ -11,6 +11,62 @@ servers:
 security:
   - bearer_http_authentication: []
 paths:
+  /auth/register/begin:
+    post:
+      security: []
+      operationId: register_account
+      tags:
+        - auth
+        - register
+      summary: rejestrujemy nowego urzytkownika
+      description: wysyłmy serwerowi informacje o tym jaki uid oraz klucz publiczny ma nowy użytkownik a serwer przed dodaniem testuję czy faktycznie posiadamy taki klucz publiczny
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/register_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/send_challange_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /auth/register/confirm:
+    post:
+      security: []
+      operationId: confirm_registration
+      tags:
+        - auth
+        - register
+      summary: rejestrujemy nowego urzytkownika
+      description: serwer potwierdza klucz i loguje urzytkownika jednocześnie tworząc jego konto i zapisując je do bazy danych, jeśli minie za dużo czasu to odrzuca i nie zapisuje
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/login_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/OK_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
   /auth/init:
     post:
       security: []
@@ -65,6 +121,33 @@ paths:
           $ref: '#/components/responses/request_timeout_408'
         '418':
           $ref: '#/components/responses/im_a_teapot_418'
+        '429':
+          $ref: '#/components/responses/too_many_requests_429'
+        '500':
+          $ref: '#/components/responses/internal_server_error_500'
+        default:
+          $ref: '#/components/responses/generic_error'
+  /auth/logout:
+    post:
+      operationId: logout
+      tags:
+        - auth
+        - logout
+      summary: wylogowujemy się
+      description: wysyłmy serwerowi informacje o tym że chcemy się wylogować (narazie nie wiem jak zaimplementujemy)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/logout_request'
+      responses:
+        '200':
+          $ref: '#/components/responses/OK_200'
+        '400':
+          $ref: '#/components/responses/bad_request_400'
+        '408':
+          $ref: '#/components/responses/request_timeout_408'
         '429':
           $ref: '#/components/responses/too_many_requests_429'
         '500':
@@ -268,22 +351,29 @@ components:
       type: string
       format: byte
       description: hash username'a którego używa dany klient, przekształcony na base64. serwer nie zna nazwy użytkownika dla prywatności
+    public_key:
+      type: string
+      format: byte
+      description: klucz publiczny użytkownika
     nonce:
       type: string
       format: byte
       minLength: 44
       description: kompletnie losowo wygenerowany ciąg bitów przekształcony w format base64. BARDZO WAŻNE ABY BYŁ ON UNIKATOWY. Powinniśmy używać do jego generacji NIEDETERMINISTYCZNY algorytm
-    challenge_request:
+    register_request:
       type: object
       properties:
         uid:
           $ref: '#/components/schemas/user_id'
+        public_key:
+          $ref: '#/components/schemas/public_key'
         client_challenge:
           description: nonce wygenerowany przez klienta
           allOf:
             - $ref: '#/components/schemas/nonce'
       required:
         - uid
+        - public_key
         - client_challenge
     html:
       type: string
@@ -332,6 +422,18 @@ components:
       required:
         - uid
         - client_login
+    challenge_request:
+      type: object
+      properties:
+        uid:
+          $ref: '#/components/schemas/user_id'
+        client_challenge:
+          description: nonce wygenerowany przez klienta
+          allOf:
+            - $ref: '#/components/schemas/nonce'
+      required:
+        - uid
+        - client_challenge
     auth_token:
       type: string
       format: byte
@@ -343,10 +445,13 @@ components:
           $ref: '#/components/schemas/auth_token'
       required:
         - token
-    public_key:
-      type: string
-      format: byte
-      description: klucz publiczny użytkownika
+    logout_request:
+      type: object
+      properties:
+        uid:
+          $ref: '#/components/schemas/user_id'
+      required:
+        - uid
     get_user_response:
       type: object
       properties:
@@ -501,6 +606,12 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/html_response'
+    OK_200:
+      description: klient wysłał poprawne żądanie
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/html_response'
     send_session_token_200:
       description: serwer wysyła klientowi session token
       content:
@@ -555,9 +666,3 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/get_groupchat_messages_response'
-    OK_200:
-      description: klient wysłał poprawne żądanie
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/html_response'

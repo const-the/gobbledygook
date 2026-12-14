@@ -30,6 +30,15 @@ class PendingChallenge:
 
 
 @dataclass
+class PendingRegistration:
+    uid: str
+    public_key: str  # base64 public signing key proved by client_login
+    server_challenge: str  # base64 nonce
+    client_challenge: str  # base64 nonce (as sent by client)
+    expires_at: float  # time.time()
+
+
+@dataclass
 class TokenRecord:
     token: str
     uid: str
@@ -54,7 +63,8 @@ class Store:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self.users: dict[str, User] = {}
-        self.pending: dict[str, PendingChallenge] = {}  # uid -> challenge (one active per user)
+        self.pending: dict[str, PendingChallenge] = {}  # uid -> login challenge (one active per user)
+        self.pending_registrations: dict[str, PendingRegistration] = {}  # uid -> registration proof
         self.tokens: dict[str, TokenRecord] = {}
         self.groupchats: dict[str, StoredGroupChat] = {}
         self.messages: dict[str, list[StoredMessage]] = {}  # groupchat_id -> messages
@@ -69,6 +79,14 @@ class Store:
         with self._lock:
             return self.users.get(uid)
 
+    def add_user_if_absent(self, user: User) -> bool:
+        """Atomically create a user without ever replacing an existing key."""
+        with self._lock:
+            if user.uid in self.users:
+                return False
+            self.users[user.uid] = user
+            return True
+
     # -- challenges ----------------------------------------------------------
     def set_pending(self, pc: PendingChallenge) -> None:
         with self._lock:
@@ -81,6 +99,18 @@ class Store:
     def pop_pending(self, uid: str) -> PendingChallenge | None:
         with self._lock:
             return self.pending.pop(uid, None)
+
+    def set_pending_registration(self, pending: PendingRegistration) -> None:
+        with self._lock:
+            self.pending_registrations[pending.uid] = pending
+
+    def get_pending_registration(self, uid: str) -> PendingRegistration | None:
+        with self._lock:
+            return self.pending_registrations.get(uid)
+
+    def pop_pending_registration(self, uid: str) -> PendingRegistration | None:
+        with self._lock:
+            return self.pending_registrations.pop(uid, None)
 
     # -- tokens --------------------------------------------------------------
     def add_token(self, rec: TokenRecord) -> None:
@@ -96,6 +126,20 @@ class Store:
                 del self.tokens[token]
                 return None
             return rec.uid
+
+    def revoke_token(self, token: str, expected_uid: str | None = None) -> bool:
+        """Revoke exactly one active token; optionally enforce its owner."""
+        with self._lock:
+            rec = self.tokens.get(token)
+            if rec is None:
+                return False
+            if rec.expires_at < time.time():
+                del self.tokens[token]
+                return False
+            if expected_uid is not None and rec.uid != expected_uid:
+                return False
+            del self.tokens[token]
+            return True
 
     # -- groupchats ------------------------------------------------------------
     def create_groupchat(self, stored: StoredGroupChat) -> None:
@@ -137,6 +181,7 @@ class Store:
         """Drop challenges/tokens/groupchats/messages (tests). Keeps users."""
         with self._lock:
             self.pending.clear()
+            self.pending_registrations.clear()
             self.tokens.clear()
             self.groupchats.clear()
             self.messages.clear()

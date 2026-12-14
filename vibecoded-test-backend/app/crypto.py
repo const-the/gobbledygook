@@ -85,6 +85,23 @@ def is_valid_b64(s: str) -> bool:
         return False
 
 
+def is_nonempty_b64(s: str) -> bool:
+    try:
+        return bool(b64d(s))
+    except ValueError:
+        return False
+
+
+def is_valid_public_key_b64(encoded: str) -> bool:
+    """Check base64 and raw byte length for the configured signature suite."""
+    try:
+        raw = b64d(encoded)
+    except ValueError:
+        return False
+    expected = getattr(backend, "public_key_size", None)
+    return expected is not None and len(raw) == expected
+
+
 # ---------------------------------------------------------------------------
 # IDs / nonces / tokens
 # ---------------------------------------------------------------------------
@@ -127,6 +144,7 @@ def uid_from_username(username: str) -> str:
 
 class SignBackend(Protocol):
     name: str
+    public_key_size: int
 
     def generate_keypair(self) -> tuple[bytes, bytes]:
         """Return (public_key_bytes, private_key_bytes)."""
@@ -141,6 +159,7 @@ class SignBackend(Protocol):
 
 class MLDSABackend:
     name = "ml-dsa-65"
+    public_key_size = 1952
 
     def __init__(self) -> None:
         from dilithium_py.ml_dsa import ML_DSA_65  # noqa: F401  (import check)
@@ -163,6 +182,7 @@ class MLDSABackend:
 
 class Ed25519Backend:
     name = "ed25519"
+    public_key_size = 32
 
     def generate_keypair(self) -> tuple[bytes, bytes]:
         from cryptography.hazmat.primitives.asymmetric.ed25519 import (

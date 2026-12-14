@@ -37,6 +37,127 @@ def test_health(client):
 
 
 # ---------------------------------------------------------------------------
+# registration + login/logout
+# ---------------------------------------------------------------------------
+
+def _registration_material(username_suffix: str | None = None):
+    username_suffix = username_suffix or crypto.generate_id()
+    uid = crypto.uid_from_username(f"pytest-registration-{username_suffix}")
+    public_key, private_key = crypto.backend.generate_keypair()
+    return uid, b64e(public_key), b64e(private_key)
+
+
+def _begin_registration(client, uid: str, public_key_b64: str):
+    client_challenge = crypto.generate_nonce()
+    response = client.post(
+        "/auth/register/begin",
+        json={"uid": uid, "public_key": public_key_b64, "client_challenge": client_challenge},
+    )
+    return response, client_challenge
+
+
+def test_registration_requires_proof_then_creates_account_and_session(client):
+    uid, public_key_b64, private_key_b64 = _registration_material()
+    response, client_challenge = _begin_registration(client, uid, public_key_b64)
+    assert response.status_code == 200, response.text
+    challenge = response.json()
+    assert store.get_user(uid) is None  # begin alone must not register
+
+    server_pk = client.get("/health").json()["server_public_key"]
+    assert crypto.verify_b64(
+        server_pk,
+        b64d(client_challenge),
+        challenge["server_challenge_response"],
+    )
+    client_login = crypto.sign_b64(private_key_b64, b64d(challenge["server_challenge"]))
+    response = client.post("/auth/register/confirm", json={"uid": uid, "client_login": client_login})
+    assert response.status_code == 200, response.text
+    assert set(response.json()) == {"html", "response_reason"}
+    assert response.headers.get("x-session-token")
+    assert response.headers.get("cache-control") == "no-store"
+    assert store.get_user(uid).public_key == public_key_b64
+
+    # The token returned at confirmation is already a usable session.
+    token = response.headers["x-session-token"]
+    user_response = client.get(f"/user/{uid}", headers=auth_headers(token))
+    assert user_response.status_code == 200
+    assert user_response.json()["public_key"] == public_key_b64
+
+    # Registration cannot replace an existing UID/key.
+    duplicate, _ = _begin_registration(client, uid, public_key_b64)
+    assert_error_shape(duplicate, 400)
+
+
+def test_registration_bad_proof_does_not_create_account_and_is_one_shot(client):
+    uid, public_key_b64, private_key_b64 = _registration_material()
+    response, _ = _begin_registration(client, uid, public_key_b64)
+    assert response.status_code == 200
+    server_challenge = response.json()["server_challenge"]
+
+    wrong_signature = b64e(b"not-a-valid-signature")
+    response = client.post(
+        "/auth/register/confirm",
+        json={"uid": uid, "client_login": wrong_signature},
+    )
+    assert_error_shape(response, 400)
+    assert store.get_user(uid) is None
+
+    # Failed proof consumes the challenge, even if the correct signer retries.
+    correct_signature = crypto.sign_b64(private_key_b64, b64d(server_challenge))
+    response = client.post(
+        "/auth/register/confirm",
+        json={"uid": uid, "client_login": correct_signature},
+    )
+    assert_error_shape(response, 400)
+    assert store.get_user(uid) is None
+
+
+def test_registration_expired_challenge_is_408(client):
+    uid, public_key_b64, _ = _registration_material()
+    response, _ = _begin_registration(client, uid, public_key_b64)
+    assert response.status_code == 200
+    pending = store.get_pending_registration(uid)
+    assert pending is not None
+    pending.expires_at = time.time() - 1
+    response = client.post(
+        "/auth/register/confirm",
+        json={"uid": uid, "client_login": b64e(b"signature")},
+    )
+    assert_error_shape(response, 408)
+    assert store.get_user(uid) is None
+
+
+def test_registration_rejects_bad_public_key_and_missing_pending(client):
+    uid, _, _ = _registration_material()
+    response, _ = _begin_registration(client, uid, b64e(b"too-short"))
+    assert_error_shape(response, 400)
+
+    response = client.post(
+        "/auth/register/confirm",
+        json={"uid": uid, "client_login": b64e(b"signature")},
+    )
+    assert_error_shape(response, 400)
+
+
+def test_logout_revokes_only_presented_session(client, users_by_name):
+    alice = users_by_name["alice"]
+    token = login_as(client, alice)
+    headers = auth_headers(token)
+
+    # A caller cannot use their session to log out a different UID.
+    response = client.post("/auth/logout", json={"uid": users_by_name["bob"]["uid"]}, headers=headers)
+    assert_error_shape(response, 400)
+    still_valid = client.get(f"/user/{alice['uid']}", headers=headers)
+    assert still_valid.status_code == 200
+
+    response = client.post("/auth/logout", json={"uid": alice["uid"]}, headers=headers)
+    assert response.status_code == 200, response.text
+    assert set(response.json()) == {"html", "response_reason"}
+    now_invalid = client.get(f"/user/{alice['uid']}", headers=headers)
+    assert_error_shape(now_invalid, 401)
+
+
+# ---------------------------------------------------------------------------
 # /auth/init + /auth/login
 # ---------------------------------------------------------------------------
 

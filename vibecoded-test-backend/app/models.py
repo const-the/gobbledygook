@@ -1,4 +1,4 @@
-"""Pydantic models mirroring the OpenAPI schemas exactly (field names matter).
+"""Pydantic models mirroring the Cyber-SECS OpenAPI schemas.
 
 Spec quirks preserved on purpose:
 * ``ServerMessage`` requires only ``encrypted_message`` (``message_id`` and
@@ -6,7 +6,8 @@ Spec quirks preserved on purpose:
   for storage/responses.
 * ``POST /gc/new`` returns ``GetUserGroupChatsResponse`` (same as
   ``GET /user/{id}/gcs``), not a single groupchat.
-* ``POST /msg/send`` returns ``HtmlResponse``, not an empty body.
+* ``POST /msg/send`` and registration/logout confirmations return
+  ``HtmlResponse`` rather than an empty body.
 """
 from __future__ import annotations
 
@@ -19,6 +20,12 @@ class ChallengeRequest(BaseModel):
     client_challenge: str = Field(min_length=44)
 
 
+class RegisterRequest(BaseModel):
+    uid: str
+    public_key: str
+    client_challenge: str = Field(min_length=44)
+
+
 class Challenge(BaseModel):
     server_challenge_response: str
     server_challenge: str
@@ -27,6 +34,10 @@ class Challenge(BaseModel):
 class LoginRequest(BaseModel):
     uid: str
     client_login: str
+
+
+class LogoutRequest(BaseModel):
+    uid: str
 
 
 class Login(BaseModel):

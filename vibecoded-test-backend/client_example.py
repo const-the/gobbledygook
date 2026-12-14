@@ -55,6 +55,57 @@ def get_backend():
     return crypto.backend
 
 
+def register_demo_account(http: httpx.Client, backend, server_pk: bytes) -> tuple[dict, str]:
+    """Register a throwaway user, prove its key, receive then revoke a token."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from app import crypto
+
+    username = f"demo-{os.urandom(8).hex()}"
+    uid = crypto.uid_from_username(username)
+    public_key, private_key = backend.generate_keypair()
+    public_key_b64 = b64e(public_key)
+    client_challenge = b64e(os.urandom(32))
+
+    response = http.post(
+        "/auth/register/begin",
+        json={
+            "uid": uid,
+            "public_key": public_key_b64,
+            "client_challenge": client_challenge,
+        },
+    )
+    print(f"register begin -> {response.status_code}")
+    response.raise_for_status()
+    challenge = response.json()
+    assert backend.verify(
+        server_pk,
+        b64d(client_challenge),
+        b64d(challenge["server_challenge_response"]),
+    ), "server registration signature invalid"
+
+    client_login = b64e(backend.sign(private_key, b64d(challenge["server_challenge"])))
+    response = http.post(
+        "/auth/register/confirm",
+        json={"uid": uid, "client_login": client_login},
+    )
+    print(f"register confirm -> {response.status_code}")
+    response.raise_for_status()
+    token = response.headers["X-Session-Token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = http.get(f"/user/{uid}", headers=headers)
+    response.raise_for_status()
+    assert response.json()["public_key"] == public_key_b64
+
+    # Exercise logout without affecting the seeded Alice session used below.
+    response = http.post("/auth/logout", json={"uid": uid}, headers=headers)
+    print(f"logout -> {response.status_code}")
+    response.raise_for_status()
+    response = http.get(f"/user/{uid}", headers=headers)
+    assert response.status_code in (401, 403), "logout should revoke this session token"
+    return {"username": username, "uid": uid, "public_key": public_key_b64}, token
+
+
 def public_raw(public_key) -> bytes:
     from cryptography.hazmat.primitives import serialization
 
@@ -123,6 +174,15 @@ def main() -> None:
     enc_sk_b = X25519PrivateKey.generate()
 
     with httpx.Client(base_url=BASE_URL, timeout=15.0) as http:
+        # Read server key once (in real deployments it should be pinned).
+        health = http.get("/health")
+        health.raise_for_status()
+        server_pk = b64d(health.json()["server_public_key"])
+
+        # --- registration + logout additions -----------------------------
+        registered_user, _ = register_demo_account(http, backend, server_pk)
+        print(f"  registered throwaway user uid={registered_user['uid'][:16]}...")
+
         # --- 1. init -----------------------------------------------------
         client_challenge = b64e(os.urandom(32))
         r = http.post("/auth/init", json={"uid": uid_a, "client_challenge": client_challenge})
@@ -133,9 +193,6 @@ def main() -> None:
         server_sig = challenge["server_challenge_response"]
 
         # Verify server signature using the public key advertised by /health.
-        health = http.get("/health")
-        health.raise_for_status()
-        server_pk = b64d(health.json()["server_public_key"])
         assert backend.verify(server_pk, b64d(client_challenge), b64d(server_sig)), "server signature invalid"
         print("  server signature verified")
 
