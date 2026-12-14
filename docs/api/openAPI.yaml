@@ -15,11 +15,20 @@ security:
   - bearer_http_authentication: []
 
 paths:
+  /auth/register/begin:
+    $ref: './paths/auth.yaml#/paths/~1auth~1register~1begin'
+  
+  /auth/register/confirm:
+    $ref: './paths/auth.yaml#/paths/~1auth~1register~1confirm'
+
   /auth/init:
     $ref: './paths/auth.yaml#/paths/~1auth~1init'
 
   /auth/login:
-    $ref: 'paths/auth.yaml#/paths/~1auth~1login'
+    $ref: './paths/auth.yaml#/paths/~1auth~1login'
+  
+  /auth/logout:
+    $ref: './paths/auth.yaml#/paths/~1auth~1logout'
 
   /user/{user_id}:
     $ref: './paths/general.yaml#/paths/~1user~1{user_id}'

@@ -3,7 +3,7 @@ paths:
     post:
       security: []
 
-      operationID: register_account
+      operationId: register_account
 
       tags:
       - auth
@@ -37,7 +37,7 @@ paths:
     post:
       security: []
 
-      operationID: confirm_registration
+      operationId: confirm_registration
 
       tags:
       - auth
@@ -141,7 +141,7 @@ paths:
   /auth/logout:
     post:
 
-      operationID: logout
+      operationId: logout
 
       tags:
       - auth
