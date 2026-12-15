@@ -17,7 +17,7 @@ security:
 paths:
   /auth/register/begin:
     $ref: './paths/auth.yaml#/paths/~1auth~1register~1begin'
-  
+
   /auth/register/confirm:
     $ref: './paths/auth.yaml#/paths/~1auth~1register~1confirm'
 
@@ -26,7 +26,7 @@ paths:
 
   /auth/login:
     $ref: './paths/auth.yaml#/paths/~1auth~1login'
-  
+
   /auth/logout:
     $ref: './paths/auth.yaml#/paths/~1auth~1logout'
 
@@ -44,7 +44,7 @@ paths:
 
   /gc/{groupchat_id}/message:
     $ref: './paths/general.yaml#/paths/~1gc~1{groupchat_id}~1message'
-    
+
   /msg/send/{groupchat_id}:
     $ref: 'paths/msg.yaml#/paths/~1msg~1send~1{groupchat_id}'
 

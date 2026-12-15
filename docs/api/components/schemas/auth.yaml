@@ -3,7 +3,7 @@ schemas:
 
   register_request:
     type: object
-    
+
     properties:
       uid:
         $ref: './core.yaml#/schemas/user_id'
@@ -13,9 +13,9 @@ schemas:
 
       client_challenge:
         description: nonce wygenerowany przez klienta
-        allOf: 
+        allOf:
           - $ref: './core.yaml#/schemas/nonce'
-        
+
     required:
       - uid
       - public_key
@@ -23,52 +23,52 @@ schemas:
 
   challenge_request:
     type: object
-    
+
     properties:
       uid:
         $ref: './core.yaml#/schemas/user_id'
-      
+
       client_challenge:
         description: nonce wygenerowany przez klienta
-        allOf: 
+        allOf:
           - $ref: './core.yaml#/schemas/nonce'
-    
+
     required:
       - uid
       - client_challenge
 
-  challenge:  
+  challenge:
     type: object
 
-    properties: 
+    properties:
       server_challenge_response:
         description: podpisany przez serwer nonce który dostał od klienta
         allOf:
           - $ref: "./core.yaml#/schemas/signature"
-      
+
       server_challenge:
         description: nonce wygenerowany jako wyzwanie do klienta
         allOf:
           - $ref: "./core.yaml#/schemas/nonce"
 
-  # ^^^ rozpoczęcie logowania ^^^
-        
+    # ^^^ rozpoczęcie logowania ^^^
+
     required:
       - server_challenge_response
       - server_challenge
 
   login_request:
     type: object
-    
+
     properties:
       uid:
         $ref: './core.yaml#/schemas/user_id'
-      
+
       client_login:
         description: podpisane prywatnym kluczem klienta wyzwanie wysłane przez serwer
         allOf:
           - $ref: './core.yaml#/schemas/signature'
-    
+
     required:
       - uid
       - client_login
@@ -76,20 +76,20 @@ schemas:
   login:
     type: object
 
-    properties: 
+    properties:
       token:
         $ref: "./core.yaml#/schemas/auth_token"
-        
+
     required:
       - token
 
   logout_request:
     type: object
-    
+
     properties:
       uid:
         $ref: './core.yaml#/schemas/user_id'
-    
+
     required:
       - uid
 
@@ -98,12 +98,12 @@ schemas:
   html_response:
     type: object
 
-    properties: 
+    properties:
       html:
         $ref: "./core.yaml#/schemas/html"
-      
+
       response_reason:
         $ref: "./core.yaml#/schemas/reason"
-    
+
     required:
       - html
