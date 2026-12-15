@@ -15,11 +15,7 @@ schemas:
         description: nonce wygenerowany przez klienta
         allOf:
           - $ref: './core.yaml#/schemas/nonce'
-<<<<<<< Updated upstream
-        
-=======
 
->>>>>>> Stashed changes
     required:
       - uid
       - public_key
