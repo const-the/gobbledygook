@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import Logo from "../components/Logo";
 import Autentykacja from "../../assets/autentykacja.gif";
 import { useAuth } from "../util/AuthContext";
+import {AuthApi} from "../api-generated/apis/AuthApi"
 export default function Login() {
     const navigate = useNavigate();
     const { saveLoginInfo } = useAuth();
@@ -19,6 +20,14 @@ export default function Login() {
             privateKey,
             authToken: "44"
         });
+        const a = new AuthApi()
+        console.log("logowanie")
+        a.initiateLogin({
+            challengeRequest: {
+                uid: "2137",
+                clientChallenge: "jak nazywa się hydrulik?"
+            }
+        })
         navigate("/chat");
     }
 

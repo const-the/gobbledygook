@@ -62,7 +62,7 @@ export default function ChatArea() {
                     author: "you",
                     timestamp: "2026-11-14T14:29:01",
                     type: "text",
-                    content: "Thanks :) I'm going through a touch time so it means a lot"
+                    content: "Thanks :) I'm going through a tough time so it means a lot"
                 },
                 {
                     id: 2,
