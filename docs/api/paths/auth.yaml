@@ -6,8 +6,8 @@ paths:
       operationId: register_account
 
       tags:
-      - auth
-      - register
+        - auth
+        - register
 
       summary: rejestrujemy nowego użytkownika
       description: wysyłmy serwerowi informacje o tym jaki uid oraz klucz publiczny ma nowy użytkownik a serwer przed dodaniem testuję czy faktycznie posiadamy taki klucz publiczny
@@ -40,8 +40,8 @@ paths:
       operationId: confirm_registration
 
       tags:
-      - auth
-      - register
+        - auth
+        - register
 
       summary: rejestrujemy nowego użytkownika
       description: serwer potwierdza klucz i loguje użytkownika jednocześnie tworząc jego konto i zapisując je do bazy danych, jeśli minie za dużo czasu to odrzuca i nie zapisuje
@@ -67,26 +67,25 @@ paths:
         default:
           $ref: "../components/responses.yaml#/responses/generic_error"
 
-
   /auth/init:
     post:
       security: []
 
       operationId: initiate_login
 
-      tags: 
+      tags:
         - auth
         - login
       summary: wysyła wyzwanie serwerowi i prośbe o challenge
       description: zaczyna challenge response handshake dając wyzwanie serwerowi, do klienta zwracana jest losowa wartość (serwer ją zapisuje aby ją później potwierdzić) oraz odpowiedź na jego wyzwanie podpisana kluczem prywatnym serwera
-      
+
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '../components/schemas/auth.yaml#/schemas/challenge_request'
-      
+
       responses:
         '200':
           $ref: "../components/responses.yaml#/responses/send_challange_200"
@@ -100,33 +99,33 @@ paths:
           $ref: "../components/responses.yaml#/responses/internal_server_error_500"
         default:
           $ref: "../components/responses.yaml#/responses/generic_error"
-  
+
   /auth/login:
     post:
       security: []
-      
+
       operationId: login
 
-      tags: 
+      tags:
         - auth
         - login
       summary: loguje sie używając odpowiedzi na wyzwanie
       description: klient wysyła do serwera podpisaną swoim prywatnym kluczem wartość którą dostał od serwera i dostaje spowrotem session token. Trzeba zaimplementować timeout
-      
+
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '../components/schemas/auth.yaml#/schemas/login_request'
-      
+
       responses:
         '200':
           $ref: "../components/responses.yaml#/responses/send_session_token_200"
         '400':
           $ref: "../components/responses.yaml#/responses/bad_request_400"
         '403':
-          $ref: "../components/responses.yaml#/responses/wrong_login_info_403"  
+          $ref: "../components/responses.yaml#/responses/wrong_login_info_403"
         '408':
           $ref: "../components/responses.yaml#/responses/request_timeout_408"
         '418':
@@ -144,8 +143,8 @@ paths:
       operationId: logout
 
       tags:
-      - auth
-      - logout
+        - auth
+        - logout
 
       summary: wylogowujemy się
       description: wysyłmy serwerowi informacje o tym że chcemy się wylogować (narazie nie wiem jak zaimplementujemy)
