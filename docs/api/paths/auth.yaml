@@ -52,14 +52,18 @@ paths:
           application/json:
             schema:
               $ref: '../components/schemas/auth.yaml#/schemas/login_request'
-
+            
       responses:
         '200':
-          $ref: "../components/responses.yaml#/responses/OK_200"
+          $ref: "../components/responses.yaml#/responses/send_session_token_200"
         '400':
           $ref: "../components/responses.yaml#/responses/bad_request_400"
+        '403':
+          $ref: "../components/responses.yaml#/responses/wrong_login_info_403"
         '408':
           $ref: "../components/responses.yaml#/responses/request_timeout_408"
+        '418':
+          $ref: "../components/responses.yaml#/responses/im_a_teapot_418"
         '429':
           $ref: "../components/responses.yaml#/responses/too_many_requests_429"
         '500':
