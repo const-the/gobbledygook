@@ -33,7 +33,6 @@ CREATE TABLE auth_challenges (
     purpose          text        NOT NULL,
     client_challenge text        NOT NULL,
     server_challenge text        NOT NULL,
-    public_key       text,
     created_at       timestamptz NOT NULL DEFAULT now(),
     expires_at       timestamptz NOT NULL,
     consumed_at      timestamptz,
@@ -46,7 +45,6 @@ COMMENT ON TABLE  auth_challenges               IS 'Jednorazowe wyzwania challen
 COMMENT ON COLUMN auth_challenges.uid           IS 'Bez FK, bo rejestracja wyprzedza utworzenie konta';
 COMMENT ON COLUMN auth_challenges.purpose       IS 'register | login';
 COMMENT ON COLUMN auth_challenges.consumed_at   IS 'NULL = nieużyte (po ustawieniu wyzwanie jest martwe (replay protection))';
-COMMENT ON COLUMN auth_challenges.public_key    IS 'public key do rejestracji bo trzeba go gdzieś przechować przed dodaniem użytkownika do tabeli users';
 
 CREATE INDEX auth_challenges_uid_purpose_idx ON auth_challenges (uid, purpose);
 CREATE INDEX auth_challenges_expires_idx    ON auth_challenges (expires_at);

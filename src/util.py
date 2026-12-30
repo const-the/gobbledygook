@@ -7,78 +7,47 @@ from cryptography.hazmat.primitives.serialization import (
     load_pem_private_key,
     load_pem_public_key,
 )
-from hashlib import sha256
 
-import base64
-import secrets
 import subprocess
 import time
-from pathlib import Path
 from typing import Any, LiteralString, cast
 import psycopg
 from psycopg.abc import Params, QueryNoTemplate
+from pathlib import Path
 
 keys_dir = Path(__file__).resolve().parent.parent / "keys"
 db_dir = Path(__file__).resolve().parent.parent / "db"
-db_connection_str = "postgresql://postgres:secret@localhost:5433/postgres" # PORT 5433 NOT 5432 !!!!!!!!
+db_connection_str = "postgresql://postgres:secret@localhost:5433/postgres"
+
 
 # load from file (can change to be more secure later)
 def get_server_private_key() -> MLDSA65PrivateKey:
-    server_private_key_pem_bytes = (keys_dir / "server_private.pem").read_bytes()
-    server_private_key = load_pem_private_key(
-        server_private_key_pem_bytes,
+    private_key = load_pem_private_key(
+        (keys_dir / "server_private.pem").read_bytes(),
         password=None,
     )
-    assert isinstance(server_private_key, MLDSA65PrivateKey)
+    assert isinstance(private_key, MLDSA65PrivateKey)
 
-    return server_private_key
+    return private_key
 
 # load from file
 def get_server_public_key() -> MLDSA65PublicKey:
-    server_public_key_pem_bytes = (keys_dir / "server_public.pem").read_bytes()
-    server_public_key = load_pem_public_key(server_public_key_pem_bytes)
-    assert isinstance(server_public_key, MLDSA65PublicKey)
+    public_key = load_pem_public_key(
+        (keys_dir / "server_public.pem").read_bytes()
+    )
+    assert isinstance(public_key, MLDSA65PublicKey)
     
-    return server_public_key
+    return public_key
 
-def b64_to_bytes(value_b64: str | bytes) -> bytes:
-    return base64.b64decode(value_b64, validate=True)
-
-def bytes_to_b64(value_bytes: bytes) -> str:
-    return base64.b64encode(value_bytes).decode("ascii")
-
-def to_ascii_str(value: str | bytes) -> str:
-    return value.decode("ascii") if isinstance(value, bytes) else value
-
-def generate_random_b64(nbytes: int) -> str:
-    return bytes_to_b64(secrets.token_bytes(nbytes))
-
-def verify_signature(public_key: MLDSA65PublicKey, signature_bytes: bytes, message_bytes: bytes) -> bool:
+def verify_signature(public_key: MLDSA65PublicKey, signature, message):
     try:
-        public_key.verify(signature_bytes, message_bytes)
+        public_key.verify(signature, message)
         return True
     except InvalidSignature:
         return False
 
-def sign(private_key: MLDSA65PrivateKey, message_bytes: bytes) -> bytes:
-    return private_key.sign(message_bytes)
-
-def hash_bytes(message_bytes: bytes) -> str:
-    return sha256(message_bytes).hexdigest()
-
-def cast_b64_pem_to_private_key(private_key_pem_b64: str | bytes) -> MLDSA65PrivateKey:
-    private_key_pem_bytes = b64_to_bytes(private_key_pem_b64)
-    private_key = load_pem_private_key(private_key_pem_bytes, None)
-    if not isinstance(private_key, MLDSA65PrivateKey):
-        raise ValueError("not MLDSA65 private key")
-    return private_key
-
-def cast_b64_pem_to_public_key(public_key_pem_b64: str | bytes) -> MLDSA65PublicKey:
-    public_key_pem_bytes = b64_to_bytes(public_key_pem_b64)
-    public_key = load_pem_public_key(public_key_pem_bytes)
-    if not isinstance(public_key, MLDSA65PublicKey):
-        raise ValueError("not MLDSA65 public key")
-    return public_key
+def sign(private_key: MLDSA65PrivateKey, message):
+    return private_key.sign(message)
 
 def sql_init():
     sql_file = db_dir / "schema.sql"
@@ -87,7 +56,7 @@ def sql_init():
     subprocess.run([
         "docker", "run", "--name", "gobbledygook_db",
         "-e", "POSTGRES_PASSWORD=secret",
-        "-p", "5433:5432", # 5433 not 5432
+        "-p", "5433:5432",
         "-d", "postgres",
     ], check=True)
 
