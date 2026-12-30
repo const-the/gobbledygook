@@ -52,7 +52,7 @@ paths:
           application/json:
             schema:
               $ref: '../components/schemas/auth.yaml#/schemas/login_request'
-            
+
       responses:
         '200':
           $ref: "../components/responses.yaml#/responses/send_session_token_200"

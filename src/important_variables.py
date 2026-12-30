@@ -1,0 +1,2 @@
+auth_challenge_expiration_time_seconds = 30
+auth_challenge_nonce_length = 64
