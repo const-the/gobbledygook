@@ -27,6 +27,7 @@ erDiagram
         text purpose "register | login"
         text client_challenge
         text server_challenge
+        text public_key "tylko do rejestracji"
         timestamptz expires_at
         timestamptz consumed_at "NULL = nieuzyte"
     }
