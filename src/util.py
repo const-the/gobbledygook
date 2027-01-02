@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives.serialization import (
 )
 from hashlib import sha256
 
+import asyncio
 import base64
 import secrets
 import subprocess
@@ -17,10 +18,13 @@ from pathlib import Path
 from typing import Any, LiteralString, cast
 import psycopg
 from psycopg.abc import Params, QueryNoTemplate
+from psycopg_pool import AsyncConnectionPool
 
 keys_dir = Path(__file__).resolve().parent.parent / "keys"
 db_dir = Path(__file__).resolve().parent.parent / "db"
 db_connection_str = "postgresql://postgres:secret@localhost:5433/postgres" # PORT 5433 NOT 5432 !!!!!!!!
+connection_pool: AsyncConnectionPool[Any] | None = None
+connection_pool_lock = asyncio.Lock()
 
 # load from file (can change to be more secure later)
 def get_server_private_key() -> MLDSA65PrivateKey:
@@ -66,14 +70,14 @@ def sign(private_key: MLDSA65PrivateKey, message_bytes: bytes) -> bytes:
 def hash_bytes(message_bytes: bytes) -> str:
     return sha256(message_bytes).hexdigest()
 
-def cast_b64_pem_to_private_key(private_key_pem_b64: str | bytes) -> MLDSA65PrivateKey:
+def cast_pem_b64_to_private_key(private_key_pem_b64: str | bytes) -> MLDSA65PrivateKey:
     private_key_pem_bytes = b64_to_bytes(private_key_pem_b64)
     private_key = load_pem_private_key(private_key_pem_bytes, None)
     if not isinstance(private_key, MLDSA65PrivateKey):
         raise ValueError("not MLDSA65 private key")
     return private_key
 
-def cast_b64_pem_to_public_key(public_key_pem_b64: str | bytes) -> MLDSA65PublicKey:
+def cast_pem_b64_to_public_key(public_key_pem_b64: str | bytes) -> MLDSA65PublicKey:
     public_key_pem_bytes = b64_to_bytes(public_key_pem_b64)
     public_key = load_pem_public_key(public_key_pem_bytes)
     if not isinstance(public_key, MLDSA65PublicKey):
@@ -119,12 +123,39 @@ def sql_init_test_data():
         conn.execute(sql)
 
     print(" - added test data from dev_data.sql to db - ")
-                
 
-def sql_query(query: QueryNoTemplate, params: Params | None = None) -> list[tuple[Any, ...]]:
-    with psycopg.connect(db_connection_str) as conn:
-        with conn.cursor() as cur:
-            cur.execute(query, params)
+      
+# async db
+async def open_connection_pool() -> AsyncConnectionPool[Any]:
+    print(" - opening db connection pool - ")
+    global connection_pool
+    if connection_pool is not None:
+        return connection_pool
+    async with connection_pool_lock:
+        if connection_pool is not None:
+            return connection_pool
+        pool: AsyncConnectionPool[Any] = AsyncConnectionPool(
+            conninfo=db_connection_str,
+            open=False,
+        )
+        await pool.open()
+        await pool.wait()
+        connection_pool = pool
+        return pool
+
+async def close_connection_pool() -> None:
+    print(" - closing db connection pool - ")
+    global connection_pool
+    if connection_pool is not None:
+        await connection_pool.close()
+        connection_pool = None
+
+# await needed everywhere
+async def sql_query(query: QueryNoTemplate, params: Params | None = None) -> list[tuple[Any, ...]]:
+    pool = await open_connection_pool()
+    async with pool.connection() as conn:
+        async with conn.cursor() as cur:
+            await cur.execute(query, params)
             if cur.description is None:
                 return []
-            return cur.fetchall()
+            return await cur.fetchall()

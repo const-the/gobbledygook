@@ -29,4 +29,4 @@ public_key = private_key.public_key()
     )
 )
 
-print(f"Keys saved in {keys_dir}")
+print(f"keys saved in {keys_dir}")

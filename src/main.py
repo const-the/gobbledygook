@@ -1,8 +1,10 @@
+import asyncio
+from contextlib import asynccontextmanager
 import importlib
 import pkgutil
 import sys
 from pathlib import Path
-from util import sql_init
+from util import close_connection_pool, open_connection_pool, sql_init
 
 root = Path(__file__).resolve().parent.parent
 for path in (str(root), str(root / "api" / "src")):
@@ -24,6 +26,19 @@ app.dependency_overrides[get_token_bearer_http_authentication] = verify_bearer_t
 
 register_exception_handlers(app)
 
+@asynccontextmanager
+async def lifespan(app):
+    await open_connection_pool()
+    try:
+        yield
+    finally: # server stoppedd
+        await close_connection_pool()
+
+app.router.lifespan_context = lifespan
+
 if __name__ == "__main__":
     sql_init()
-    uvicorn.run(app, host="127.0.0.1", port=2137, log_level="debug")
+    config = uvicorn.Config(app, host="127.0.0.1", port=2137, log_level="debug")
+    server = uvicorn.Server(config)
+    loop_factory = asyncio.SelectorEventLoop if sys.platform == "win32" else None
+    asyncio.run(server.serve(), loop_factory=loop_factory)

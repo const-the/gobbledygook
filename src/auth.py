@@ -21,7 +21,7 @@ from important_variables import (
 from util import (
     b64_to_bytes,
     bytes_to_b64,
-    cast_b64_pem_to_public_key,
+    cast_pem_b64_to_public_key,
     generate_random_b64,
     get_server_private_key,
     hash_bytes,
@@ -52,7 +52,7 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
         current_time = datetime.now(timezone.utc)
         expiration_time = current_time + timedelta(seconds=auth_challenge_expiration_time_seconds)
 
-        sql_query( # create an auth challenge for logging in
+        await sql_query( # create an auth challenge for logging in
             "INSERT INTO auth_challenges (uid, purpose, client_challenge, server_challenge, created_at, expires_at) VALUES (%s, %s, %s, %s, %s, %s)",
             [uid_b64, "login", client_challenge_b64, server_challenge_b64, current_time, expiration_time],
         )
@@ -72,13 +72,13 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
             raise HTTPException(status_code=400, detail="ur sending the wrong type it has to be base64 like what r u doing???")
 
         current_time = datetime.now(timezone.utc)
-        auth_challenge = sql_query( # get auth challenge
+        auth_challenge = await sql_query( # get auth challenge
             "SELECT server_challenge FROM auth_challenges WHERE uid = %s AND purpose = %s AND %s < expires_at AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
             [uid_b64, "login", current_time],
         )
         if len(auth_challenge) == 0: raise HTTPException(status_code=400, detail="no auth challenges found")
 
-        user_public_key = sql_query(
+        user_public_key = await sql_query(
             "SELECT public_key FROM users WHERE uid = %s",
             [uid_b64],
         )
@@ -86,12 +86,12 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
 
         # check the server challenge signature
         client_public_key_pem_b64: str = user_public_key[0][0]
-        client_public_key = cast_b64_pem_to_public_key(client_public_key_pem_b64)
+        client_public_key = cast_pem_b64_to_public_key(client_public_key_pem_b64)
         server_challenge_b64: str = auth_challenge[0][0]
         server_challenge_bytes = b64_to_bytes(server_challenge_b64)
         if not verify_signature(client_public_key, client_signature_bytes, server_challenge_bytes): raise HTTPException(status_code=400, detail="wrong signature")
 
-        sql_query( # mark the challenge as already used
+        await sql_query( # mark the challenge as already used
             "UPDATE auth_challenges SET consumed_at = %s WHERE uid = %s AND purpose = %s AND consumed_at IS NULL",
             [current_time, uid_b64, "login"],
         )
@@ -102,7 +102,7 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
         session_token_hash_hex = hash_bytes(session_token_b64.encode("ascii"))
         expiration_time = current_time + timedelta(hours=session_token_expire_hours)
 
-        sql_query( # put the session into db
+        await sql_query( # put the session into db
             "INSERT INTO sessions (uid, token_hash, created_at, expires_at) VALUES (%s, %s, %s, %s)",
             [uid_b64, session_token_hash_hex, current_time, expiration_time],
         )
@@ -124,11 +124,11 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
             raise HTTPException(status_code=400, detail="wrong length of challenge")
 
         try:
-            cast_b64_pem_to_public_key(client_public_key_pem_b64)
+            cast_pem_b64_to_public_key(client_public_key_pem_b64)
         except Exception:
             raise HTTPException(status_code=400, detail="invalid public key")
 
-        user_query = sql_query(
+        user_query = await sql_query(
             "SELECT uid, public_key FROM users WHERE uid = %s OR public_key = %s",
             [uid_b64, client_public_key_pem_b64],
         )
@@ -141,7 +141,7 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
         current_time = datetime.now(timezone.utc)
         expiration_time = current_time + timedelta(seconds=auth_challenge_expiration_time_seconds)
 
-        sql_query( # create an auth challenge for registering
+        await sql_query( # create an auth challenge for registering
             "INSERT INTO auth_challenges (uid, purpose, client_challenge, server_challenge, public_key, created_at, expires_at) VALUES (%s, %s, %s, %s, %s, %s, %s)",
             [uid_b64, "register", client_challenge_b64, server_challenge_b64, client_public_key_pem_b64, current_time, expiration_time],
         )
@@ -161,7 +161,7 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
             raise HTTPException(status_code=400, detail="ur sending the wrong type it has to be base64 like what r u doing???")
 
         current_time = datetime.now(timezone.utc)
-        auth_challenge = sql_query( # get auth challenge
+        auth_challenge = await sql_query( # get auth challenge
             "SELECT server_challenge, public_key FROM auth_challenges WHERE uid = %s AND purpose = %s AND %s < expires_at AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1",
             [uid_b64, "register", current_time],
         )
@@ -171,16 +171,16 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
         # check the server challenge signature
         server_challenge_b64: str = auth_challenge[0][0]
         client_public_key_pem_b64: str = auth_challenge[0][1]
-        client_public_key = cast_b64_pem_to_public_key(client_public_key_pem_b64)
+        client_public_key = cast_pem_b64_to_public_key(client_public_key_pem_b64)
         server_challenge_bytes = b64_to_bytes(server_challenge_b64)
         if not verify_signature(client_public_key, client_signature_bytes, server_challenge_bytes): raise HTTPException(status_code=400, detail="wrong signature")
 
-        sql_query( # create a user
+        await sql_query( # create a user
             "INSERT INTO users (uid, public_key, created_at) VALUES (%s, %s, %s)",
             [uid_b64, client_public_key_pem_b64, current_time],
         )
 
-        sql_query( # mark the challenge as already used
+        await sql_query( # mark the challenge as already used
             "UPDATE auth_challenges SET consumed_at = %s WHERE uid = %s AND purpose = %s AND consumed_at IS NULL",
             [current_time, uid_b64, "register"],
         )
@@ -191,7 +191,7 @@ class AuthApi(BaseAuthApi, BaseLoginApi, BaseRegisterApi, BaseLogoutApi):
         session_token_hash_hex = hash_bytes(session_token_b64.encode("ascii"))
         expiration_time = current_time + timedelta(hours=session_token_expire_hours)
 
-        sql_query( # put the session into db
+        await sql_query( # put the session into db
             "INSERT INTO sessions (uid, token_hash, created_at, expires_at) VALUES (%s, %s, %s, %s)",
             [uid_b64, session_token_hash_hex, current_time, expiration_time],
         )
